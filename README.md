@@ -267,8 +267,8 @@ The project uses feature branches and Pull Requests so that individual contribut
 | Contributor | GitHub handle | Assigned work |
 |---|---|---|
 | Aleefa Nourin | `@AleefaNourin26` | Q1–Q3; data ingestion, validation, cleaning, audit logging, and estimator implementation |
-| Meenu Santhosh | `01meenu` | Q4–Q9; NumPy and Pandas analysis |
-| Team member 3 | `[Add name]` | Q10–Q12; visualization and interactive dashboard |
+| Meenu Santhosh | `@01meenu` | Q4–Q9; NumPy and Pandas analysis |
+| Pavithra M C | `@pavithramc26` | Q10–Q12; visualization and interactive dashboard |
 
 Replace the bracketed fields with each teammate's actual name, GitHub handle, commit hashes, and Pull Request details. Verify the information from the repository's commit and Pull Request history.
 
