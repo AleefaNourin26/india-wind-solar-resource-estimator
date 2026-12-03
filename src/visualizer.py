@@ -29,7 +29,6 @@ def monthly_complementarity(
     if df.empty:
         raise ValueError("The CSV has no data rows.")
 
-    # Convert date and calculate daily wind power density
     df["date"] = pd.to_datetime(df["date"], format="%m/%d/%Y")
 
     temperature_k = (
@@ -45,10 +44,8 @@ def monthly_complementarity(
         0.5 * air_density * wind_speed_ms ** 3
     )
 
-    # Extract month number
     df["month"] = df["date"].dt.month
 
-    # Calculate monthly average for each city
     monthly_data = (
         df.groupby(["city", "month"])[
             ["wind_power_density", "sunshine_hours"]
@@ -254,7 +251,6 @@ def q12_interactive_dashboard(
         )
     )
 
-    # Prepare wind and sunshine lines for each city and hub height.
     heights = [10, 30, 50, 80, 100, 120]
     records = []
 

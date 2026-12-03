@@ -29,10 +29,6 @@ REPORT_DIR = BASE_DIR / "reports"
 
 def main():
 
-    print("\n===== WIND AND SOLAR RESOURCE ESTIMATOR =====")
-
-    print("\n1. DATA INGESTION")
-
     valid_records, error_log = load_and_validate_csv(RAW_FILE)
 
     print("Valid records:", len(valid_records))
@@ -49,11 +45,6 @@ def main():
     df = pd.read_csv(CLEAN_FILE)
     df["date"] = pd.to_datetime(df["date"])
 
-    print("\nClean dataset loaded:", len(df))
-
-
-    print("\n2. DATA ANALYSIS")
-
     estimator = WindSolarResourceEstimator(df)
 
     estimator.get_data_info()
@@ -62,28 +53,18 @@ def main():
     df["air_density_rho"] = rho
     df["wind_power_density"] = power_density
 
-    print("\nQ4: Wind power density calculated.")
-
     high_resource = estimator.analyze_high_resource_days()
-    print("\nQ5: High resource day analysis")
     print(high_resource)
 
     regression = estimator.calculate_regression()
-    print("\nQ6: Regression R-squared:", regression["r_squared"])
-
     completeness = estimator.audit_city_completeness()
-    print("\nQ7: City completeness")
     print(completeness["coverage"])
 
     grouped_data, pivot_table = estimator.city_season_pivot()
-    print("\nQ8: City by season")
     print(pivot_table)
 
     long_data, top_five = estimator.renewable_potential_ranking()
-    print("\nQ9: Top five renewable potential cities")
     print(top_five)
-
-    print("\n3. GENERATING VISUALIZATIONS")
 
     monthly_complementarity(
     csv_path=str(CLEAN_FILE),
@@ -99,9 +80,6 @@ def main():
         csv_path=str(CLEAN_FILE),
         output_path=str(REPORT_DIR / "interactive_dashboard.html")
     )
-
-    print("\n===== PIPELINE COMPLETED SUCCESSFULLY =====")
-
 
 if __name__ == "__main__":
     main()
