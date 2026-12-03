@@ -264,11 +264,11 @@ The structure above documents the expected project files and generated artifacts
 
 The project uses feature branches and Pull Requests so that individual contributions can be reviewed before merging into `main`.
 
-| Contributor | GitHub handle | Assigned work | Verified commit / PR details |
-|---|---|---|---|
-| Aleefa Nourin | `@AleefaNourin26` | Q1–Q3; data ingestion, validation, cleaning, audit logging, and estimator implementation | Commits: `3010730`, `dc8fbc1`, `ae6c7a8`; integration commit: `27c7c50`; PR #4 merged into `main` |
-| Team member 2 | `[Add name]` | Q4–Q9; NumPy and Pandas analysis | `[Add verified commit hashes and merged PR]` |
-| Team member 3 | `[Add name]` | Q10–Q12; visualization and interactive dashboard | `[Add verified commit hashes and merged PR]` |
+| Contributor | GitHub handle | Assigned work |
+|---|---|---|
+| Aleefa Nourin | `@AleefaNourin26` | Q1–Q3; data ingestion, validation, cleaning, audit logging, and estimator implementation |
+| Meenu Santhosh | `@01meenu` | Q4–Q9; NumPy and Pandas analysis |
+| Pavithra M C | `@pavithramc26` | Q10–Q12; visualization and interactive dashboard |
 
 Replace the bracketed fields with each teammate's actual name, GitHub handle, commit hashes, and Pull Request details. Verify the information from the repository's commit and Pull Request history.
 

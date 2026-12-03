@@ -23,47 +23,23 @@ class WindSolarResourceEstimator:
 
     def calculate_numpy_power_density(self):
 
-        # Convert wind speed from km/h to m/s
         wind_speed_ms = self.wind_speed / 3.6
-
-        # Convert temperature from Celsius to Kelvin
         temperature_kelvin = self.temperature + 273.15
-
-        # Convert pressure from hPa to Pascal
         pressure_pa = self.pressure * 100
-
-        # Calculate air density
         rho = pressure_pa / (self.R * temperature_kelvin)
-
-        # Calculate cubic wind power density
         power_density = 0.5 * rho * np.power(wind_speed_ms, 3)
-
         return rho, power_density
 
     def analyze_high_resource_days(self):
 
-        # Calculate wind power density
         rho, power_density = self.calculate_numpy_power_density()
-
-        # High wind days: WPD > 200 W/m2
         high_wind_mask = power_density > 200
-
-        # High sunshine days: sunshine > 8 hours
-        high_sunshine_mask = (
-            self.data["sunshine_hours"].to_numpy() > 8
-        )
-
-        # Days having both high wind and high sunshine
+        high_sunshine_mask = (self.data["sunshine_hours"].to_numpy() > 8)
         both_mask = high_wind_mask & high_sunshine_mask
-
-        # Days having either high wind or high sunshine
         either_mask = high_wind_mask | high_sunshine_mask
-
-        # Calculate statistics
         average_wind = np.mean(self.wind_speed)
         std_wind = np.std(self.wind_speed)
 
-        # Find matching dates using Python sets
         wind_dates = set(
             self.data.loc[high_wind_mask, "date"]
         )
@@ -86,49 +62,16 @@ class WindSolarResourceEstimator:
 
     def calculate_regression(self):
 
-        # Sort data by city and date
         sorted_data = self.data.copy()
         sorted_data["date"] = pd.to_datetime(sorted_data["date"])
-        sorted_data = sorted_data.sort_values(
-            ["city", "date"]
-        )
-
-        # Calculate pressure gradient city-wise
-        pressure_gradient = (
-            sorted_data.groupby("city")["pressure_hpa"]
-            .diff()
-            .fillna(0)
-            .to_numpy()
-        )
-
-        # Daily temperature range
-        temperature_range = (
-            sorted_data["temp_max"] -
-            sorted_data["temp_min"]
-        ).to_numpy()
-
-        # Target variable
+        sorted_data = sorted_data.sort_values(["city", "date"])
+        pressure_gradient = (sorted_data.groupby("city")["pressure_hpa"].diff().fillna(0).to_numpy())
+        temperature_range = (sorted_data["temp_max"] - sorted_data["temp_min"]).to_numpy()
         y = sorted_data["wind_speed_kmh"].to_numpy()
-
-        # Feature matrix
-        X = np.column_stack((
-            np.ones(len(sorted_data)),
-            pressure_gradient,
-            temperature_range
-        ))
-
-        # OLS regression
-        coefficients, residuals, rank, singular_values = (
-            np.linalg.lstsq(X, y, rcond=None)
-        )
-
-        # Predictions
+        X = np.column_stack((np.ones(len(sorted_data)),pressure_gradient,temperature_range))
+        coefficients, residuals, rank, singular_values = (np.linalg.lstsq(X, y, rcond=None))
         predictions = X @ coefficients
-
-        # Residual errors
         errors = y - predictions
-
-        # R-squared
         ss_total = np.sum((y - np.mean(y)) ** 2)
         ss_residual = np.sum(errors ** 2)
 
@@ -145,36 +88,21 @@ class WindSolarResourceEstimator:
 
     def audit_city_completeness(self):
 
-        # Convert date column to datetime
         audit_data = self.data.copy()
         audit_data["date"] = pd.to_datetime(audit_data["date"])
-
-        # Count records for each city
         city_counts = audit_data.groupby("city")["date"].count()
-
-        # Calculate expected days separately for each city
         expected_days = audit_data.groupby("city")["date"].agg(
             lambda dates: (
                 dates.max() - dates.min()
             ).days + 1
         )
 
-        # Calculate city-wise data coverage
         coverage = (city_counts / expected_days) * 100
-
-        # Count missing values in each column
         missing_values = audit_data.isna().sum()
-
-        # Identify coastal cities available in dataset
         coastal_cities = ["Mumbai", "Chennai"]
+        coastal_data = audit_data[audit_data["city"].isin(coastal_cities)]
 
-        coastal_data = audit_data[
-            audit_data["city"].isin(coastal_cities)
-        ]
-
-        inland_data = audit_data[
-            ~audit_data["city"].isin(coastal_cities)
-        ]
+        inland_data = audit_data[~audit_data["city"].isin(coastal_cities)]
 
         return {
             "expected_days": expected_days,
@@ -187,20 +115,11 @@ class WindSolarResourceEstimator:
 
     def city_season_pivot(self):
 
-        # Calculate wind power density
         rho, power_density = self.calculate_numpy_power_density()
-
-        # Create a copy of the dataset
         seasonal_data = self.data.copy()
-
         seasonal_data["wind_power_density"] = power_density
+        month = pd.to_datetime(seasonal_data["date"]).dt.month
 
-        # Extract month
-        month = pd.to_datetime(
-            seasonal_data["date"]
-        ).dt.month
-
-        # Assign seasons using NumPy select
         conditions = [
             month.isin([6, 7, 8, 9]),
             month.isin([11, 12, 1, 2]),
@@ -208,25 +127,12 @@ class WindSolarResourceEstimator:
             month.isin([10])
         ]
 
-        choices = [
-            "Monsoon",
-            "Winter",
-            "Summer",
-            "Post-Monsoon"
-        ]
+        choices = ["Monsoon","Winter","Summer","Post-Monsoon"]
 
-        seasonal_data["season"] = np.select(
-            conditions,
-            choices,
-            default="Unknown"
-        )
+        seasonal_data["season"] = np.select(conditions,choices,default="Unknown")
 
-        # Group by city and season
-        grouped_data = seasonal_data.groupby(
-            ["city", "season"]
-        )["wind_power_density"].mean().reset_index()
+        grouped_data = seasonal_data.groupby(["city", "season"])["wind_power_density"].mean().reset_index()
 
-        # Create pivot table
         pivot_table = seasonal_data.pivot_table(
             index="city",
             columns="season",
@@ -238,20 +144,13 @@ class WindSolarResourceEstimator:
         return grouped_data, pivot_table
     def renewable_potential_ranking(self):
 
-        # Calculate wind power density
         rho, power_density = self.calculate_numpy_power_density()
-
-        # Create a copy of the dataset
         renewable_data = self.data.copy()
-
         renewable_data["wind_power_density"] = power_density
-
-        # Extract month
         month = pd.to_datetime(
             renewable_data["date"]
         ).dt.month
 
-        # Assign seasons
         conditions = [
             month.isin([6, 7, 8, 9]),
             month.isin([11, 12, 1, 2]),
@@ -259,12 +158,7 @@ class WindSolarResourceEstimator:
             month.isin([10])
         ]
 
-        choices = [
-            "Monsoon",
-            "Winter",
-            "Summer",
-            "Post-Monsoon"
-        ]
+        choices = ["Monsoon","Winter","Summer","Post-Monsoon"]
 
         renewable_data["season"] = np.select(
             conditions,
@@ -272,14 +166,8 @@ class WindSolarResourceEstimator:
             default="Unknown"
         )
 
-        # Calculate city-wise seasonal averages
-        seasonal_summary = renewable_data.groupby(
-            ["city", "season"]
-        )[
-            ["wind_power_density", "sunshine_hours"]
-        ].mean().reset_index()
+        seasonal_summary = renewable_data.groupby(["city", "season"])[["wind_power_density", "sunshine_hours"]].mean().reset_index()
 
-        # Convert wide format into long format using melt
         long_data = pd.melt(
             seasonal_summary,
             id_vars=["city", "season"],
@@ -291,7 +179,6 @@ class WindSolarResourceEstimator:
             value_name="resource_value"
         )
 
-        # Rank cities separately for each season and resource
         long_data["rank"] = long_data.groupby(
             ["season", "resource_type"]
         )["resource_value"].rank(
@@ -299,11 +186,5 @@ class WindSolarResourceEstimator:
             method="dense"
         )
 
-        # Extract top 5 cities for each season and resource
-        top_five = long_data[
-            long_data["rank"] <= 5
-        ].sort_values(
-            ["season", "resource_type", "rank"]
-        )
-
+        top_five = long_data[long_data["rank"] <= 5].sort_values(["season", "resource_type", "rank"])
         return long_data, top_five
